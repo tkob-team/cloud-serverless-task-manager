@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Manager</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="toolbar">
+        <div>
+          <p class="eyebrow">Cloud Project 2</p>
+          <h1>Task Manager</h1>
+        </div>
+        <button id="logoutButton" type="button">Logout</button>
+      </header>
+
+      <section class="task-panel">
+        <form id="taskForm" class="task-form">
+          <input id="titleInput" name="title" type="text" placeholder="Task title" required />
+          <select id="priorityInput" name="priority" required>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+          <input id="dueDateInput" name="dueDate" type="date" required />
+          <button type="submit">Add task</button>
+        </form>
+        <p id="statusMessage" class="status" role="status"></p>
+        <ul id="taskList" class="task-list"></ul>
+      </section>
+    </main>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/tasks.js"></script>
+    <script src="./js/ui.js"></script>
+  </body>
+</html>

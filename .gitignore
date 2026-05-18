@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.*
+!.env.example
+
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/crash.log
+terraform/env/*.tfvars
+!terraform/env/*.tfvars.example
+
+# Lambda build artifacts
+backend/node_modules/
+backend/*.zip
+backend/.build/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+aws_region   = "ap-southeast-1"
+aws_profile  = "project2"
+project_name = "task-manager"
+environment  = "dev"
+
+allowed_origin = "https://<cloudfront-domain>.cloudfront.net"
+alert_email    = "student@example.com"
