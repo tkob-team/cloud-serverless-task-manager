@@ -12,3 +12,41 @@ output "cloudfront_domain" {
   description = "CloudFront domain. Replace after s3-cloudfront.tf is implemented."
   value       = "<distribution-id>.cloudfront.net"
 }
+
+output "vpc_id" {
+  description = "ID of the custom VPC used by backend Lambdas."
+  value       = aws_vpc.main.id
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet IDs for Lambda VpcConfig."
+  value = [
+    aws_subnet.private_a.id,
+    aws_subnet.private_b.id
+  ]
+}
+
+output "private_subnet_a_id" {
+  description = "ID of private subnet A."
+  value       = aws_subnet.private_a.id
+}
+
+output "private_subnet_b_id" {
+  description = "ID of private subnet B."
+  value       = aws_subnet.private_b.id
+}
+
+output "private_route_table_id" {
+  description = "ID of the private route table associated with Lambda subnets."
+  value       = aws_route_table.private.id
+}
+
+output "lambda_security_group_id" {
+  description = "Security group ID attached to backend Lambda functions."
+  value       = aws_security_group.lambda.id
+}
+
+output "dynamodb_vpc_endpoint_id" {
+  description = "ID of the DynamoDB Gateway VPC Endpoint."
+  value       = aws_vpc_endpoint.dynamodb.id
+}
