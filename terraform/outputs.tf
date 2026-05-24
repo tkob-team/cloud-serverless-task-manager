@@ -50,3 +50,23 @@ output "dynamodb_vpc_endpoint_id" {
   description = "ID of the DynamoDB Gateway VPC Endpoint."
   value       = aws_vpc_endpoint.dynamodb.id
 }
+
+output "dynamodb_table_name" {
+  description = "Name of the DynamoDB table used to store tasks."
+  value       = aws_dynamodb_table.tasks.name
+}
+
+output "dynamodb_table_arn" {
+  description = "ARN of the DynamoDB table used to store tasks."
+  value       = aws_dynamodb_table.tasks.arn
+}
+
+output "dynamodb_user_id_index_name" {
+  description = "Name of the DynamoDB GSI used to query tasks by userId."
+  value       = "userId-index"
+}
+
+output "dynamodb_user_id_index_arn" {
+  description = "ARN of the DynamoDB GSI used to query tasks by userId."
+  value       = "${aws_dynamodb_table.tasks.arn}/index/userId-index"
+}
