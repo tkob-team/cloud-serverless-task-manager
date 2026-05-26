@@ -110,3 +110,43 @@ output "delete_task_lambda_role_arn" {
   description = "ARN of the IAM role used by the DeleteTask Lambda function."
   value       = aws_iam_role.delete_task_lambda.arn
 }
+
+output "get_tasks_function_name" {
+  description = "Name of the GetTasks Lambda function."
+  value       = aws_lambda_function.get_tasks.function_name
+}
+
+output "get_tasks_function_arn" {
+  description = "ARN of the GetTasks Lambda function."
+  value       = aws_lambda_function.get_tasks.arn
+}
+
+output "create_task_function_name" {
+  description = "Name of the CreateTask Lambda function."
+  value       = aws_lambda_function.create_task.function_name
+}
+
+output "create_task_function_arn" {
+  description = "ARN of the CreateTask Lambda function."
+  value       = aws_lambda_function.create_task.arn
+}
+
+output "update_task_function_name" {
+  description = "Name of the UpdateTask Lambda function."
+  value       = aws_lambda_function.update_task.function_name
+}
+
+output "update_task_function_arn" {
+  description = "ARN of the UpdateTask Lambda function."
+  value       = aws_lambda_function.update_task.arn
+}
+
+output "delete_task_function_name" {
+  description = "Name of the DeleteTask Lambda function."
+  value       = aws_lambda_function.delete_task.function_name
+}
+
+output "delete_task_function_arn" {
+  description = "ARN of the DeleteTask Lambda function."
+  value       = aws_lambda_function.delete_task.arn
+}
