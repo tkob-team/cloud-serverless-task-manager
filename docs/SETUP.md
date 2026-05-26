@@ -10,7 +10,7 @@
 ### Kiểm tra đã có chưa
 
 ```powershell
-node --version     # cần >= 20.x
+python --version   # cần >= 3.12
 aws --version      # cần v2.x
 terraform version  # cần >= 1.6
 git --version
@@ -20,7 +20,7 @@ git --version
 
 | Tool | Link tải | Lệnh kiểm tra |
 |---|---|---|
-| Node.js 20 LTS | https://nodejs.org/en/download | `node --version` |
+| Python 3.12 | https://www.python.org/downloads/ | `python --version` |
 | AWS CLI v2 | https://awscli.amazonaws.com/AWSCLIV2.msi | `aws --version` |
 | Terraform | `winget install Hashicorp.Terraform` | `terraform version` |
 | Git | https://git-scm.com/download/win | `git --version` |

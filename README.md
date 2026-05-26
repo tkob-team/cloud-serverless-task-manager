@@ -27,7 +27,7 @@ git checkout develop
 ### 2. Cài công cụ
 
 ```powershell
-node --version     # cần >= 20.x
+python --version   # cần >= 3.12
 aws --version      # cần v2.x
 terraform version  # cần >= 1.6
 ```
@@ -86,9 +86,10 @@ cloud-serverless-task-manager/
 │       └── ui.js           DOM rendering
 ├── backend/
 │   ├── shared/             Helpers dùng chung cho các Lambda
-│   │   ├── dynamodb.js     DynamoDB DocumentClient
-│   │   ├── response.js     jsonResponse() helper
-│   │   └── validation.js   validateTaskInput()
+│   │   ├── dynamodb.py     DynamoDB resource/table helpers
+│   │   ├── response.py     json_response() helper
+│   │   ├── auth.py         Cognito claims/user helper
+│   │   └── validation.py   validate_task_input()
 │   ├── get-tasks/          GET /tasks handler
 │   ├── create-task/        POST /tasks handler
 │   ├── update-task/        PUT /tasks/{id} handler
@@ -111,9 +112,7 @@ cloud-serverless-task-manager/
 │   └── env/
 │       └── dev.tfvars.example  Template — copy sang dev.tfvars (không commit)
 ├── scripts/
-│   ├── package-lambdas.sh  Đóng gói Lambda thành .zip
-│   ├── seed-dynamodb.js    Tạo test data
-│   └── smoke-test.sh       Kiểm tra API endpoints cơ bản
+│   └── package_lambdas.py  Đóng gói Python Lambda thành .zip
 ├── docs/
 │   ├── SETUP.md            Hướng dẫn setup đầy đủ cho B và C
 │   ├── EVIDENCE.md         Hướng dẫn chụp minh chứng theo rubric

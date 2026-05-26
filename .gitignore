@@ -16,3 +16,43 @@ backend/*.zip
 backend/.build/
 .DS_Store
 Thumbs.db
+*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg
+*.egg-info/
+dist/
+build/
+.Python
+env/
+venv/
+ENV/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+*.pyc
+
+# Virtual environments
+venv/
+virtualenv/
+.env.local
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.env.development.local
+.prompt
