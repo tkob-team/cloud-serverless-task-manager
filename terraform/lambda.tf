@@ -1,9 +1,9 @@
 locals {
-  lambda_runtime              = "python3.12"
-  lambda_handler              = "handler.lambda_handler"
-  lambda_memory_size          = 128
-  lambda_timeout              = 10
-  lambda_reserved_concurrency = 2
+  lambda_runtime     = "python3.12"
+  lambda_handler     = "handler.lambda_handler"
+  lambda_memory_size = 128
+  lambda_timeout     = 10
+  # lambda_reserved_concurrency = 2
 
   lambda_environment = {
     TABLE_NAME     = aws_dynamodb_table.tasks.name
@@ -58,9 +58,9 @@ resource "aws_lambda_function" "get_tasks" {
   filename         = "${path.module}/../build/lambdas/get-tasks.zip"
   source_code_hash = filebase64sha256("${path.module}/../build/lambdas/get-tasks.zip")
 
-  memory_size                    = local.lambda_memory_size
-  timeout                        = local.lambda_timeout
-  reserved_concurrent_executions = local.lambda_reserved_concurrency
+  memory_size = local.lambda_memory_size
+  timeout     = local.lambda_timeout
+  # reserved_concurrent_executions = local.lambda_reserved_concurrency
 
   environment {
     variables = local.lambda_environment
@@ -79,7 +79,6 @@ resource "aws_lambda_function" "get_tasks" {
 
   depends_on = [
     aws_cloudwatch_log_group.get_tasks,
-    aws_iam_role_policy_attachment.get_tasks_vpc_access,
     aws_iam_role_policy.get_tasks_dynamodb
   ]
 
@@ -98,9 +97,9 @@ resource "aws_lambda_function" "create_task" {
   filename         = "${path.module}/../build/lambdas/create-task.zip"
   source_code_hash = filebase64sha256("${path.module}/../build/lambdas/create-task.zip")
 
-  memory_size                    = local.lambda_memory_size
-  timeout                        = local.lambda_timeout
-  reserved_concurrent_executions = local.lambda_reserved_concurrency
+  memory_size = local.lambda_memory_size
+  timeout     = local.lambda_timeout
+  # reserved_concurrent_executions = local.lambda_reserved_concurrency
 
   environment {
     variables = local.lambda_environment
@@ -119,7 +118,6 @@ resource "aws_lambda_function" "create_task" {
 
   depends_on = [
     aws_cloudwatch_log_group.create_task,
-    aws_iam_role_policy_attachment.create_task_vpc_access,
     aws_iam_role_policy.create_task_dynamodb
   ]
 
@@ -138,9 +136,9 @@ resource "aws_lambda_function" "update_task" {
   filename         = "${path.module}/../build/lambdas/update-task.zip"
   source_code_hash = filebase64sha256("${path.module}/../build/lambdas/update-task.zip")
 
-  memory_size                    = local.lambda_memory_size
-  timeout                        = local.lambda_timeout
-  reserved_concurrent_executions = local.lambda_reserved_concurrency
+  memory_size = local.lambda_memory_size
+  timeout     = local.lambda_timeout
+  # reserved_concurrent_executions = local.lambda_reserved_concurrency
 
   environment {
     variables = local.lambda_environment
@@ -159,7 +157,6 @@ resource "aws_lambda_function" "update_task" {
 
   depends_on = [
     aws_cloudwatch_log_group.update_task,
-    aws_iam_role_policy_attachment.update_task_vpc_access,
     aws_iam_role_policy.update_task_dynamodb
   ]
 
@@ -178,9 +175,9 @@ resource "aws_lambda_function" "delete_task" {
   filename         = "${path.module}/../build/lambdas/delete-task.zip"
   source_code_hash = filebase64sha256("${path.module}/../build/lambdas/delete-task.zip")
 
-  memory_size                    = local.lambda_memory_size
-  timeout                        = local.lambda_timeout
-  reserved_concurrent_executions = local.lambda_reserved_concurrency
+  memory_size = local.lambda_memory_size
+  timeout     = local.lambda_timeout
+  # reserved_concurrent_executions = local.lambda_reserved_concurrency
 
   environment {
     variables = local.lambda_environment
@@ -199,7 +196,6 @@ resource "aws_lambda_function" "delete_task" {
 
   depends_on = [
     aws_cloudwatch_log_group.delete_task,
-    aws_iam_role_policy_attachment.delete_task_vpc_access,
     aws_iam_role_policy.delete_task_dynamodb
   ]
 
