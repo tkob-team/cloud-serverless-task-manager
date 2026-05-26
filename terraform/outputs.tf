@@ -70,3 +70,43 @@ output "dynamodb_user_id_index_arn" {
   description = "ARN of the DynamoDB GSI used to query tasks by userId."
   value       = "${aws_dynamodb_table.tasks.arn}/index/userId-index"
 }
+
+output "get_tasks_lambda_role_name" {
+  description = "Name of the IAM role used by the GetTasks Lambda function."
+  value       = aws_iam_role.get_tasks_lambda.name
+}
+
+output "get_tasks_lambda_role_arn" {
+  description = "ARN of the IAM role used by the GetTasks Lambda function."
+  value       = aws_iam_role.get_tasks_lambda.arn
+}
+
+output "create_task_lambda_role_name" {
+  description = "Name of the IAM role used by the CreateTask Lambda function."
+  value       = aws_iam_role.create_task_lambda.name
+}
+
+output "create_task_lambda_role_arn" {
+  description = "ARN of the IAM role used by the CreateTask Lambda function."
+  value       = aws_iam_role.create_task_lambda.arn
+}
+
+output "update_task_lambda_role_name" {
+  description = "Name of the IAM role used by the UpdateTask Lambda function."
+  value       = aws_iam_role.update_task_lambda.name
+}
+
+output "update_task_lambda_role_arn" {
+  description = "ARN of the IAM role used by the UpdateTask Lambda function."
+  value       = aws_iam_role.update_task_lambda.arn
+}
+
+output "delete_task_lambda_role_name" {
+  description = "Name of the IAM role used by the DeleteTask Lambda function."
+  value       = aws_iam_role.delete_task_lambda.name
+}
+
+output "delete_task_lambda_role_arn" {
+  description = "ARN of the IAM role used by the DeleteTask Lambda function."
+  value       = aws_iam_role.delete_task_lambda.arn
+}
