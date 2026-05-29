@@ -16,3 +16,4 @@ backend/*.zip
 backend/.build/
 .DS_Store
 Thumbs.db
+*.hcl
