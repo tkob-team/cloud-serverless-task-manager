@@ -1,4 +1,8 @@
 (function () {
+  if (window.auth && !window.auth.requireAuth()) {
+    return;
+  }
+
   const form = document.getElementById("taskForm");
   const list = document.getElementById("taskList");
   const status = document.getElementById("statusMessage");
@@ -72,7 +76,11 @@
 
   if (logoutButton) {
     logoutButton.addEventListener("click", () => {
-      sessionStorage.removeItem("idToken");
+      if (window.auth) {
+        window.auth.logout();
+        return;
+      }
+      sessionStorage.removeItem("csc11006.auth.idToken");
       window.location.href = "./login.html";
     });
   }

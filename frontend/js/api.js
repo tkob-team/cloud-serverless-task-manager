@@ -1,6 +1,6 @@
 (function () {
   async function request(path, options = {}) {
-    const token = sessionStorage.getItem("idToken");
+    const token = window.auth?.getIdToken?.() || sessionStorage.getItem("csc11006.auth.idToken");
     const headers = {
       "Content-Type": "application/json",
       ...(options.headers || {}),

@@ -113,6 +113,29 @@ select {
   min-height: 1.25rem;
 }
 
+.status-error {
+  color: var(--danger);
+}
+
+.status-success {
+  color: #15803d;
+}
+
+.auth-switch {
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+
+.auth-switch a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
 .task-list {
   display: grid;
   gap: 10px;

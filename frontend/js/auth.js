@@ -1,11 +1,270 @@
 (function () {
-  const form = document.getElementById("loginForm");
-  const status = document.getElementById("loginStatus");
+  const AUTH_STORAGE_KEYS = {
+    idToken: "csc11006.auth.idToken",
+    accessToken: "csc11006.auth.accessToken",
+    refreshToken: "csc11006.auth.refreshToken",
+    expiresAt: "csc11006.auth.expiresAt",
+    email: "csc11006.auth.email",
+  };
 
-  if (!form) return;
+  function getConfig() {
+    return window.APP_CONFIG || {};
+  }
 
-  form.addEventListener("submit", (event) => {
+  function isPlaceholder(value) {
+    if (typeof value !== "string") {
+      return true;
+    }
+
+    const trimmed = value.trim();
+    return !trimmed || trimmed.includes("<") || trimmed.includes(">");
+  }
+
+  function isCognitoConfigReady() {
+    const config = getConfig();
+    return !isPlaceholder(config.COGNITO_REGION) && !isPlaceholder(config.COGNITO_USER_POOL_ID) && !isPlaceholder(config.COGNITO_CLIENT_ID);
+  }
+
+  function getConfigErrorMessage() {
+    return "Cognito configuration is not ready. Update APP_CONFIG in frontend/js/config.js.";
+  }
+
+  function setStatus(element, message, type) {
+    if (!element) {
+      return;
+    }
+
+    element.textContent = message || "";
+    element.classList.remove("status-error", "status-success");
+    if (type === "error") {
+      element.classList.add("status-error");
+    }
+    if (type === "success") {
+      element.classList.add("status-success");
+    }
+  }
+
+  function saveSession(authResult, email) {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const expiresIn = Number(authResult.ExpiresIn || 3600);
+
+    sessionStorage.setItem(AUTH_STORAGE_KEYS.idToken, authResult.IdToken || "");
+    sessionStorage.setItem(AUTH_STORAGE_KEYS.accessToken, authResult.AccessToken || "");
+    sessionStorage.setItem(AUTH_STORAGE_KEYS.refreshToken, authResult.RefreshToken || "");
+    sessionStorage.setItem(AUTH_STORAGE_KEYS.expiresAt, String(nowSeconds + expiresIn));
+    sessionStorage.setItem(AUTH_STORAGE_KEYS.email, email || "");
+  }
+
+  function clearSession() {
+    Object.values(AUTH_STORAGE_KEYS).forEach((key) => sessionStorage.removeItem(key));
+  }
+
+  async function callCognito(target, payload) {
+    if (!isCognitoConfigReady()) {
+      throw new Error(getConfigErrorMessage());
+    }
+
+    const config = getConfig();
+    const endpoint = `https://cognito-idp.${config.COGNITO_REGION}.amazonaws.com/`;
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-amz-json-1.1",
+        "X-Amz-Target": `AWSCognitoIdentityProviderService.${target}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const body = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const rawType = body.__type || body.code || "";
+      const errorType = typeof rawType === "string" ? rawType.split("#").pop() : "";
+      const message = body.message || body.Message || "Authentication request failed.";
+
+      if (errorType === "NotAuthorizedException") {
+        throw new Error("Incorrect email or password.");
+      }
+
+      if (errorType === "UserNotConfirmedException") {
+        throw new Error("Account is not confirmed yet. Check your email for the verification step.");
+      }
+
+      if (errorType === "UsernameExistsException") {
+        throw new Error("This email is already registered. Please sign in.");
+      }
+
+      if (errorType === "InvalidPasswordException") {
+        throw new Error("Password does not meet Cognito policy requirements.");
+      }
+
+      throw new Error(message);
+    }
+
+    return body;
+  }
+
+  async function signUp(email, password) {
+    const config = getConfig();
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!normalizedEmail || !password) {
+      throw new Error("Email and password are required.");
+    }
+
+    return callCognito("SignUp", {
+      ClientId: config.COGNITO_CLIENT_ID,
+      Username: normalizedEmail,
+      Password: password,
+      UserAttributes: [
+        {
+          Name: "email",
+          Value: normalizedEmail,
+        },
+      ],
+    });
+  }
+
+  async function login(email, password) {
+    const config = getConfig();
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+
+    if (!normalizedEmail || !password) {
+      throw new Error("Email and password are required.");
+    }
+
+    const response = await callCognito("InitiateAuth", {
+      AuthFlow: "USER_PASSWORD_AUTH",
+      ClientId: config.COGNITO_CLIENT_ID,
+      AuthParameters: {
+        USERNAME: normalizedEmail,
+        PASSWORD: password,
+      },
+    });
+
+    const result = response.AuthenticationResult;
+    if (!result || !result.IdToken) {
+      throw new Error("Login did not return an ID token.");
+    }
+
+    saveSession(result, normalizedEmail);
+    return result;
+  }
+
+  function getIdToken() {
+    const token = sessionStorage.getItem(AUTH_STORAGE_KEYS.idToken);
+    const expiresAt = Number(sessionStorage.getItem(AUTH_STORAGE_KEYS.expiresAt) || 0);
+
+    if (!token) {
+      return null;
+    }
+
+    if (expiresAt > 0) {
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      if (nowSeconds >= expiresAt) {
+        clearSession();
+        return null;
+      }
+    }
+
+    return token;
+  }
+
+  function isAuthenticated() {
+    return !!getIdToken();
+  }
+
+  function logout() {
+    clearSession();
+    window.location.href = "./login.html";
+  }
+
+  function requireAuth() {
+    if (!isAuthenticated()) {
+      window.location.href = "./login.html";
+      return false;
+    }
+
+    return true;
+  }
+
+  async function handleLoginSubmit(event) {
     event.preventDefault();
-    status.textContent = "Cognito login wiring is pending.";
-  });
+
+    const form = event.currentTarget;
+    const status = document.getElementById("loginStatus");
+    const formData = new FormData(form);
+
+    setStatus(status, "Signing in...");
+
+    try {
+      await login(formData.get("email"), formData.get("password"));
+      setStatus(status, "Sign in successful. Redirecting...", "success");
+      window.location.href = "./index.html";
+    } catch (error) {
+      setStatus(status, error.message || "Unable to sign in.", "error");
+    }
+  }
+
+  async function handleSignupSubmit(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const status = document.getElementById("signupStatus");
+    const formData = new FormData(form);
+
+    setStatus(status, "Creating account...");
+
+    try {
+      const response = await signUp(formData.get("email"), formData.get("password"));
+      if (response.UserConfirmed) {
+        setStatus(status, "Account created and already confirmed. You can sign in now.", "success");
+      } else {
+        setStatus(status, "Account created. Complete email verification, then sign in.", "success");
+      }
+    } catch (error) {
+      setStatus(status, error.message || "Unable to create account.", "error");
+    }
+  }
+
+  function initAuthPages() {
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+    const loginStatus = document.getElementById("loginStatus");
+    const signupStatus = document.getElementById("signupStatus");
+
+    if (loginForm) {
+      loginForm.addEventListener("submit", handleLoginSubmit);
+      if (!isCognitoConfigReady()) {
+        setStatus(loginStatus, getConfigErrorMessage(), "error");
+      }
+    }
+
+    if (signupForm) {
+      signupForm.addEventListener("submit", handleSignupSubmit);
+      if (!isCognitoConfigReady()) {
+        setStatus(signupStatus, getConfigErrorMessage(), "error");
+      }
+    }
+
+    const page = window.location.pathname.toLowerCase();
+    const isAuthPage = page.endsWith("/login.html") || page.endsWith("/signup.html");
+
+    if (isAuthPage && isAuthenticated()) {
+      window.location.href = "./index.html";
+    }
+  }
+
+  window.auth = {
+    signUp,
+    login,
+    logout,
+    getIdToken,
+    isAuthenticated,
+    requireAuth,
+    isCognitoConfigReady,
+  };
+
+  initAuthPages();
 })();
