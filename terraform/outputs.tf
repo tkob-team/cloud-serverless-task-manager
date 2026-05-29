@@ -4,12 +4,12 @@ output "name_prefix" {
 }
 
 output "api_base_url" {
-  description = "API Gateway invoke URL. Replace after api-gateway.tf is implemented."
-  value       = "https://<api-id>.execute-api.${var.aws_region}.amazonaws.com/prod"
+  description = "API Gateway invoke URL (prod stage)."
+  value       = "https://${aws_api_gateway_rest_api.main.id}.execute-api.${var.aws_region}.amazonaws.com/prod"
 }
 
 output "cloudfront_domain" {
-  description = "CloudFront domain. Replace after s3-cloudfront.tf is implemented."
+  description = "CloudFront domain. Populated after s3-cloudfront.tf is implemented."
   value       = "<distribution-id>.cloudfront.net"
 }
 
@@ -149,4 +149,31 @@ output "delete_task_function_name" {
 output "delete_task_function_arn" {
   description = "ARN of the DeleteTask Lambda function."
   value       = aws_lambda_function.delete_task.arn
+}
+
+# ── Cognito (A05) ──────────────────────────────────────────
+
+output "cognito_user_pool_id" {
+  description = "ID of the Cognito User Pool."
+  value       = aws_cognito_user_pool.main.id
+}
+
+output "cognito_user_pool_arn" {
+  description = "ARN of the Cognito User Pool."
+  value       = aws_cognito_user_pool.main.arn
+}
+
+output "cognito_client_id" {
+  description = "App Client ID for the frontend (no secret)."
+  value       = aws_cognito_user_pool_client.frontend.id
+}
+
+output "cognito_region" {
+  description = "AWS region where the Cognito User Pool is deployed."
+  value       = var.aws_region
+}
+
+output "cognito_authorizer_id" {
+  description = "ID of the API Gateway Cognito Authorizer."
+  value       = aws_api_gateway_authorizer.cognito.id
 }
