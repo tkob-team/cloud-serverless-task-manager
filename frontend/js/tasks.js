@@ -1,19 +1,11 @@
 (function () {
-  const STORAGE_KEY = "csc11006.mock.tasks.v1";
   const ALLOWED_PRIORITIES = new Set(["low", "medium", "high"]);
   const ALLOWED_STATUSES = new Set(["pending", "done"]);
 
-  function getSessionEmail() {
-    return sessionStorage.getItem("csc11006.auth.email") || "local-user@example.com";
-  }
-
-  function nowIso() {
-    return new Date().toISOString();
-  }
-
-  function generateTaskId() {
-    const randomPart = Math.random().toString(36).slice(2, 8);
-    return `task-${Date.now()}-${randomPart}`;
+  function ensureApiReady() {
+    if (!window.taskApi) {
+      throw new Error("Task API is not ready.");
+    }
   }
 
   function normalizePriority(value) {
@@ -35,57 +27,25 @@
     return raw.slice(0, 10);
   }
 
-  function cleanTask(task) {
+  function normalizeTask(task) {
     if (!task || typeof task !== "object") {
       return null;
     }
 
     return {
       taskId: String(task.taskId || ""),
-      userId: String(task.userId || getSessionEmail()),
+      userId: String(task.userId || ""),
       title: String(task.title || "").trim(),
       description: String(task.description || "").trim(),
       priority: normalizePriority(task.priority),
       dueDate: normalizeDueDate(task.dueDate),
       status: normalizeStatus(task.status),
-      createdAt: String(task.createdAt || nowIso()),
+      createdAt: String(task.createdAt || ""),
+      updatedAt: task.updatedAt ? String(task.updatedAt) : undefined,
     };
   }
 
-  function readTasks() {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        return [];
-      }
-
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) {
-        return [];
-      }
-
-      return parsed.map(cleanTask).filter((task) => task && task.taskId && task.title);
-    } catch (_error) {
-      return [];
-    }
-  }
-
-  function writeTasks(tasks) {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  }
-
-  function clone(task) {
-    return JSON.parse(JSON.stringify(task));
-  }
-
-  async function listTasks() {
-    const userId = getSessionEmail();
-    const tasks = readTasks().filter((task) => task.userId === userId);
-    tasks.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-    return tasks.map(clone);
-  }
-
-  async function createTask(payload) {
+  function normalizeTaskPayload(payload) {
     const title = String(payload?.title || "").trim();
     if (!title) {
       throw new Error("Title is required.");
@@ -96,86 +56,141 @@
       throw new Error("Due date is required.");
     }
 
-    const task = {
-      taskId: generateTaskId(),
-      userId: getSessionEmail(),
+    return {
       title,
       description: String(payload?.description || "").trim(),
       priority: normalizePriority(payload?.priority),
       dueDate,
       status: normalizeStatus(payload?.status),
-      createdAt: nowIso(),
     };
+  }
 
-    const tasks = readTasks();
-    tasks.unshift(task);
-    writeTasks(tasks);
-    return clone(task);
+  function syncState(tasks) {
+    window.taskState.tasks = Array.isArray(tasks) ? tasks.slice() : [];
+    return window.taskState.tasks;
+  }
+
+  function sortTasks(tasks) {
+    return tasks.slice().sort((a, b) => {
+      const left = String(a.createdAt || "");
+      const right = String(b.createdAt || "");
+      return right.localeCompare(left);
+    });
+  }
+
+  function extractTaskList(response) {
+    if (Array.isArray(response)) {
+      return response;
+    }
+
+    if (Array.isArray(response?.tasks)) {
+      return response.tasks;
+    }
+
+    return [];
+  }
+
+  function extractTask(response) {
+    if (response?.task && typeof response.task === "object") {
+      return response.task;
+    }
+
+    if (response && typeof response === "object") {
+      return response;
+    }
+
+    return null;
+  }
+
+  async function listTasks() {
+    ensureApiReady();
+    const response = await window.taskApi.listTasks();
+    const tasks = extractTaskList(response)
+      .map(normalizeTask)
+      .filter((task) => task && task.taskId && task.title);
+
+    return syncState(sortTasks(tasks));
+  }
+
+  async function createTask(payload) {
+    ensureApiReady();
+    const normalizedPayload = normalizeTaskPayload(payload);
+    const response = await window.taskApi.createTask(normalizedPayload);
+    const createdTask = normalizeTask(extractTask(response));
+
+    if (!createdTask || !createdTask.taskId) {
+      throw new Error("Create task response is invalid.");
+    }
+
+    const next = [createdTask, ...window.taskState.tasks.filter((task) => task.taskId !== createdTask.taskId)];
+    syncState(sortTasks(next));
+    return createdTask;
   }
 
   async function updateTask(taskId, payload) {
+    ensureApiReady();
     const targetId = String(taskId || "").trim();
     if (!targetId) {
       throw new Error("Task ID is required.");
     }
 
-    const tasks = readTasks();
-    const index = tasks.findIndex((task) => task.taskId === targetId && task.userId === getSessionEmail());
-    if (index === -1) {
-      throw new Error("Task not found.");
+    const normalizedPayload = normalizeTaskPayload(payload);
+    const response = await window.taskApi.updateTask(targetId, normalizedPayload);
+    const updatedTask = normalizeTask(extractTask(response));
+
+    if (!updatedTask || !updatedTask.taskId) {
+      throw new Error("Update task response is invalid.");
     }
 
-    const current = tasks[index];
-    const updated = {
-      ...current,
-      title: payload?.title != null ? String(payload.title).trim() : current.title,
-      description: payload?.description != null ? String(payload.description).trim() : current.description,
-      priority: payload?.priority != null ? normalizePriority(payload.priority) : current.priority,
-      dueDate: payload?.dueDate != null ? normalizeDueDate(payload.dueDate) : current.dueDate,
-      status: payload?.status != null ? normalizeStatus(payload.status) : current.status,
-    };
-
-    if (!updated.title) {
-      throw new Error("Title is required.");
-    }
-
-    if (!updated.dueDate) {
-      throw new Error("Due date is required.");
-    }
-
-    tasks[index] = updated;
-    writeTasks(tasks);
-    return clone(updated);
+    const next = window.taskState.tasks.map((task) => (task.taskId === targetId ? updatedTask : task));
+    syncState(sortTasks(next));
+    return updatedTask;
   }
 
   async function deleteTask(taskId) {
+    ensureApiReady();
     const targetId = String(taskId || "").trim();
     if (!targetId) {
       throw new Error("Task ID is required.");
     }
 
-    const userId = getSessionEmail();
-    const tasks = readTasks();
-    const next = tasks.filter((task) => !(task.taskId === targetId && task.userId === userId));
-
-    if (next.length === tasks.length) {
-      throw new Error("Task not found.");
-    }
-
-    writeTasks(next);
+    await window.taskApi.deleteTask(targetId);
+    const next = window.taskState.tasks.filter((task) => task.taskId !== targetId);
+    syncState(next);
     return true;
   }
 
   async function toggleStatus(taskId) {
-    const tasks = await listTasks();
-    const found = tasks.find((task) => task.taskId === taskId);
-    if (!found) {
+    const targetId = String(taskId || "").trim();
+    if (!targetId) {
+      throw new Error("Task ID is required.");
+    }
+
+    let current = window.taskState.tasks.find((task) => task.taskId === targetId);
+
+    if (!current) {
+      await listTasks();
+      current = window.taskState.tasks.find((task) => task.taskId === targetId);
+    }
+
+    if (!current) {
       throw new Error("Task not found.");
     }
 
-    const nextStatus = found.status === "done" ? "pending" : "done";
-    return updateTask(taskId, { status: nextStatus });
+    const nextStatus = current.status === "done" ? "pending" : "done";
+
+    return updateTask(targetId, {
+      title: current.title,
+      description: current.description,
+      priority: current.priority,
+      dueDate: current.dueDate,
+      status: nextStatus,
+    });
   }
+
+  window.taskState = window.taskState || {
+    tasks: [],
+  };
 
   window.taskService = {
     listTasks,
@@ -183,10 +198,6 @@
     updateTask,
     deleteTask,
     toggleStatus,
-  };
-
-  window.taskState = {
-    tasks: [],
   };
 
   window.taskActions = {
