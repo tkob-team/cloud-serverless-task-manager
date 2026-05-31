@@ -6,9 +6,58 @@
     expiresAt: "csc11006.auth.expiresAt",
     email: "csc11006.auth.email",
   };
+  let toastTimerId = null;
 
   function getConfig() {
     return window.APP_CONFIG || {};
+  }
+
+  function getAuthToastRegion() {
+    let region = document.getElementById("authToastRegion");
+    if (region) {
+      return region;
+    }
+
+    region = document.createElement("div");
+    region.id = "authToastRegion";
+    region.className = "toast-region";
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-atomic", "true");
+    document.body.append(region);
+    return region;
+  }
+
+  function showToast(message, type) {
+    if (!message) {
+      return;
+    }
+
+    const region = getAuthToastRegion();
+
+    if (toastTimerId) {
+      clearTimeout(toastTimerId);
+      toastTimerId = null;
+    }
+
+    region.innerHTML = "";
+
+    const toast = document.createElement("div");
+    toast.className = "toast";
+
+    if (type === "success") {
+      toast.classList.add("toast-success");
+    } else if (type === "error") {
+      toast.classList.add("toast-error");
+    }
+
+    toast.textContent = message;
+    region.append(toast);
+
+    toastTimerId = setTimeout(() => {
+      toast.remove();
+      toastTimerId = null;
+    }, 3500);
   }
 
   function isPlaceholder(value) {
@@ -29,7 +78,7 @@
     return "Cognito configuration is not ready. Update APP_CONFIG in frontend/js/config.js.";
   }
 
-  function setStatus(element, message, type) {
+  function setStatus(element, message, type, options = {}) {
     if (!element) {
       return;
     }
@@ -41,6 +90,11 @@
     }
     if (type === "success") {
       element.classList.add("status-success");
+    }
+
+    const shouldToast = options.toast ?? (type === "error" || type === "success");
+    if (shouldToast && message) {
+      showToast(message, type);
     }
   }
 
@@ -200,7 +254,7 @@
 
     try {
       await login(formData.get("email"), formData.get("password"));
-      setStatus(status, "Sign in successful. Redirecting...", "success");
+      setStatus(status, "Sign in successful. Redirecting...", "success", { toast: false });
       window.location.href = "./index.html";
     } catch (error) {
       setStatus(status, error.message || "Unable to sign in.", "error");
@@ -213,11 +267,28 @@
     const form = event.currentTarget;
     const status = document.getElementById("signupStatus");
     const formData = new FormData(form);
+    const password = String(formData.get("password") || "");
+    const confirmPassword = String(formData.get("confirmPassword") || "");
 
     setStatus(status, "Creating account...");
 
+    if (!password) {
+      setStatus(status, "Password is required.", "error");
+      return;
+    }
+
+    if (!confirmPassword) {
+      setStatus(status, "Confirm password is required.", "error");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setStatus(status, "Passwords do not match. Please re-enter them.", "error");
+      return;
+    }
+
     try {
-      const response = await signUp(formData.get("email"), formData.get("password"));
+      const response = await signUp(formData.get("email"), password);
       if (response.UserConfirmed) {
         setStatus(status, "Account created and already confirmed. You can sign in now.", "success");
       } else {
@@ -237,14 +308,14 @@
     if (loginForm) {
       loginForm.addEventListener("submit", handleLoginSubmit);
       if (!isCognitoConfigReady()) {
-        setStatus(loginStatus, getConfigErrorMessage(), "error");
+        setStatus(loginStatus, getConfigErrorMessage(), "error", { toast: false });
       }
     }
 
     if (signupForm) {
       signupForm.addEventListener("submit", handleSignupSubmit);
       if (!isCognitoConfigReady()) {
-        setStatus(signupStatus, getConfigErrorMessage(), "error");
+        setStatus(signupStatus, getConfigErrorMessage(), "error", { toast: false });
       }
     }
 
