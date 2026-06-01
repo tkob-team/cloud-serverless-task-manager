@@ -192,3 +192,28 @@ output "cognito_authorizer_id" {
   description = "ID of the API Gateway Cognito Authorizer."
   value       = aws_api_gateway_authorizer.cognito.id
 }
+
+output "sns_topic_arn" {
+  description = "SNS topic ARN used for operational alerts."
+  value       = aws_sns_topic.alerts.arn
+}
+
+output "sns_subscription_email" {
+  description = "Email endpoint subscribed to the alerts SNS topic."
+  value       = var.alert_email
+}
+
+output "lambda_error_alarm_name" {
+  description = "CloudWatch alarm name for aggregated Lambda errors."
+  value       = aws_cloudwatch_metric_alarm.lambda_error_alarm.alarm_name
+}
+
+output "api_5xx_alarm_name" {
+  description = "CloudWatch alarm name for API Gateway 5XX errors."
+  value       = aws_cloudwatch_metric_alarm.api_5xx_alarm.alarm_name
+}
+
+output "cloudwatch_dashboard_name" {
+  description = "CloudWatch dashboard name for project observability."
+  value       = aws_cloudwatch_dashboard.main.dashboard_name
+}
