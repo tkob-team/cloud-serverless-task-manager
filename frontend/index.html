@@ -18,21 +18,67 @@
 
       <section class="task-panel">
         <form id="taskForm" class="task-form">
-          <input id="titleInput" name="title" type="text" placeholder="Task title" required />
-          <select id="priorityInput" name="priority" required>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="low">Low</option>
-          </select>
-          <input id="dueDateInput" name="dueDate" type="date" required />
-          <button type="submit">Add task</button>
+          <div class="task-form-grid">
+            <label>
+              Title
+              <input id="titleInput" name="title" type="text" maxlength="120" placeholder="Task title" required />
+            </label>
+            <label>
+              Priority
+              <select id="priorityInput" name="priority" required>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+            <label>
+              Due date
+              <input id="dueDateInput" name="dueDate" type="date" required />
+            </label>
+            <label>
+              Status
+              <select id="statusInput" name="status" required>
+                <option value="pending">Pending</option>
+                <option value="done">Done</option>
+              </select>
+            </label>
+            <label class="description-field">
+              Description
+              <textarea id="descriptionInput" name="description" rows="3" maxlength="500" placeholder="Task details (optional)"></textarea>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button id="submitTaskButton" type="submit">Create task</button>
+            <button id="cancelEditButton" class="secondary" type="button" hidden>Cancel edit</button>
+          </div>
         </form>
+
+        <div class="filters">
+          <label>
+            Filter priority
+            <select id="filterPriority" name="filterPriority">
+              <option value="all">All priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+          <label>
+            Filter due date
+            <input id="filterDueDate" name="filterDueDate" type="date" />
+          </label>
+          <button id="clearFiltersButton" class="secondary" type="button">Clear filters</button>
+        </div>
+
         <p id="statusMessage" class="status" role="status"></p>
-        <ul id="taskList" class="task-list"></ul>
+        <p id="emptyState" class="empty-state" hidden>No tasks match your current filters.</p>
+        <ul id="taskList" class="task-list" aria-live="polite"></ul>
       </section>
     </main>
+    <div id="toastRegion" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <script src="./js/config.js"></script>
+    <script src="./js/auth.js"></script>
     <script src="./js/api.js"></script>
     <script src="./js/tasks.js"></script>
     <script src="./js/ui.js"></script>

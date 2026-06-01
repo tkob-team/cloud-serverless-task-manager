@@ -55,4 +55,4 @@ virtualenv/
 *.swo
 *~
 .env.development.local
-.prompt
+.prompt*.hcl

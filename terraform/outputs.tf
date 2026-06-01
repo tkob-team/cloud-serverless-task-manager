@@ -9,8 +9,23 @@ output "api_base_url" {
 }
 
 output "cloudfront_domain" {
-  description = "CloudFront domain. Populated after s3-cloudfront.tf is implemented."
-  value       = "<distribution-id>.cloudfront.net"
+  description = "CloudFront distribution domain name for frontend hosting."
+  value       = aws_cloudfront_distribution.frontend.domain_name
+}
+
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution ID for frontend hosting."
+  value       = aws_cloudfront_distribution.frontend.id
+}
+
+output "cloudfront_oac_id" {
+  description = "CloudFront Origin Access Control ID used for S3 origin requests."
+  value       = aws_cloudfront_origin_access_control.frontend.id
+}
+
+output "s3_bucket_name" {
+  description = "Private S3 bucket name used for frontend static assets."
+  value       = aws_s3_bucket.frontend.bucket
 }
 
 output "vpc_id" {
@@ -176,4 +191,29 @@ output "cognito_region" {
 output "cognito_authorizer_id" {
   description = "ID of the API Gateway Cognito Authorizer."
   value       = aws_api_gateway_authorizer.cognito.id
+}
+
+output "sns_topic_arn" {
+  description = "SNS topic ARN used for operational alerts."
+  value       = aws_sns_topic.alerts.arn
+}
+
+output "sns_subscription_email" {
+  description = "Email endpoint subscribed to the alerts SNS topic."
+  value       = var.alert_email
+}
+
+output "lambda_error_alarm_name" {
+  description = "CloudWatch alarm name for aggregated Lambda errors."
+  value       = aws_cloudwatch_metric_alarm.lambda_error_alarm.alarm_name
+}
+
+output "api_5xx_alarm_name" {
+  description = "CloudWatch alarm name for API Gateway 5XX errors."
+  value       = aws_cloudwatch_metric_alarm.api_5xx_alarm.alarm_name
+}
+
+output "cloudwatch_dashboard_name" {
+  description = "CloudWatch dashboard name for project observability."
+  value       = aws_cloudwatch_dashboard.main.dashboard_name
 }
