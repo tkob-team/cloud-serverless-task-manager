@@ -121,6 +121,57 @@
     };
   }
 
+  function formatPriorityDisplay(priority) {
+    const value = String(priority || "").trim().toLowerCase();
+    if (value === "low") {
+      return "Low";
+    }
+    if (value === "medium") {
+      return "Medium";
+    }
+    if (value === "high") {
+      return "High";
+    }
+    if (!value) {
+      return "Medium";
+    }
+
+    return value
+      .replace(/[_-]+/g, " ")
+      .split(" ")
+      .filter(Boolean)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  }
+
+  function formatDueDateDisplay(dueDate) {
+    const value = String(dueDate || "").trim();
+    if (!value) {
+      return "No due date";
+    }
+
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) {
+      return "No due date";
+    }
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() + 1 !== month ||
+      parsed.getUTCDate() !== day
+    ) {
+      return "No due date";
+    }
+
+    return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+  }
+
   function resetForm() {
     form.reset();
     state.editingTaskId = null;
@@ -235,7 +286,9 @@
 
       item.querySelector(".task-title").textContent = task.title;
       item.querySelector(".task-description").textContent = task.description || "No description.";
-      item.querySelector(".task-meta").textContent = `Priority: ${task.priority} | Due: ${task.dueDate}`;
+      const displayPriority = formatPriorityDisplay(task.priority);
+      const displayDueDate = formatDueDateDisplay(task.dueDate);
+      item.querySelector(".task-meta").textContent = `Priority: ${displayPriority} | Due: ${displayDueDate}`;
 
       const statusBadge = item.querySelector(".task-status");
       statusBadge.textContent = task.status;

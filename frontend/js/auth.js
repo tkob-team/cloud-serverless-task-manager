@@ -7,6 +7,7 @@
     email: "csc11006.auth.email",
   };
   let toastTimerId = null;
+  let passwordToggleDelegationBound = false;
 
   function getConfig() {
     return window.APP_CONFIG || {};
@@ -96,6 +97,90 @@
     if (shouldToast && message) {
       showToast(message, type);
     }
+  }
+
+  function getEyeIcon(isVisible) {
+    if (isVisible) {
+      return `
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M2 12s3.8-6.6 10-6.6S22 12 22 12s-3.8 6.6-10 6.6S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="3.2" />
+      </svg>
+    `;
+    }
+
+    return `
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M3 4.5 19.5 21" />
+          <path d="M10.6 10.7a2 2 0 0 0 2.7 2.7" />
+          <path d="M9.8 5.6A11.6 11.6 0 0 1 12 5.4c5.3 0 9.1 3.8 10 6.6-.4 1.2-1.5 2.8-3.2 4.2" />
+          <path d="M6.3 7.2C4.1 8.5 2.6 10.5 2 12c.9 2.8 4.7 6.6 10 6.6 1.6 0 3-.3 4.3-.8" />
+        </svg>
+      `;
+  }
+
+  function resolvePasswordTarget(button) {
+    const selector = button.dataset.passwordTarget;
+    if (!selector) {
+      return null;
+    }
+
+    const nearestForm = button.closest("form");
+    if (nearestForm) {
+      const withinForm = nearestForm.querySelector(selector);
+      if (withinForm) {
+        return withinForm;
+      }
+    }
+
+    return document.querySelector(selector);
+  }
+
+  function updatePasswordToggleButton(button, input) {
+    const isVisible = input.type === "text";
+    button.innerHTML = getEyeIcon(isVisible);
+    button.setAttribute("aria-label", isVisible ? "Hide password" : "Show password");
+    button.setAttribute("title", isVisible ? "Hide password" : "Show password");
+  }
+
+  function setupPasswordToggles() {
+    const toggles = document.querySelectorAll("[data-password-toggle]");
+    toggles.forEach((button) => {
+      button.type = "button";
+      button.tabIndex = -1;
+      button.setAttribute("tabindex", "-1");
+
+      const targetInput = resolvePasswordTarget(button);
+      if (!targetInput) {
+        return;
+      }
+
+      updatePasswordToggleButton(button, targetInput);
+    });
+
+    if (passwordToggleDelegationBound) {
+      return;
+    }
+
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-password-toggle]");
+      if (!button) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const targetInput = resolvePasswordTarget(button);
+      if (!targetInput) {
+        return;
+      }
+
+      targetInput.type = targetInput.type === "password" ? "text" : "password";
+      updatePasswordToggleButton(button, targetInput);
+    });
+
+    passwordToggleDelegationBound = true;
   }
 
   function saveSession(authResult, email) {
@@ -325,6 +410,8 @@
     if (isAuthPage && isAuthenticated()) {
       window.location.href = "./index.html";
     }
+
+    setupPasswordToggles();
   }
 
   window.auth = {
@@ -337,5 +424,9 @@
     isCognitoConfigReady,
   };
 
-  initAuthPages();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAuthPages, { once: true });
+  } else {
+    initAuthPages();
+  }
 })();
