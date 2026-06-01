@@ -18,6 +18,9 @@
   const state = {
     tasks: [],
     editingTaskId: null,
+    isListLoading: false,
+    isFormSubmitting: false,
+    activeTaskAction: null,
     filters: {
       priority: "all",
       dueDate: "",
@@ -25,8 +28,8 @@
   };
   let toastTimerId = null;
 
-  function showToast(message, type) {
-    if (!toastRegion || !message) {
+  function clearToast() {
+    if (!toastRegion) {
       return;
     }
 
@@ -36,6 +39,14 @@
     }
 
     toastRegion.innerHTML = "";
+  }
+
+  function showToast(message, type, options = {}) {
+    if (!toastRegion || !message) {
+      return;
+    }
+
+    clearToast();
 
     const toast = document.createElement("div");
     toast.className = "toast";
@@ -43,32 +54,59 @@
       toast.classList.add("toast-success");
     } else if (type === "error") {
       toast.classList.add("toast-error");
+    } else if (type === "loading") {
+      toast.classList.add("toast-loading");
     }
 
     toast.textContent = message;
     toastRegion.append(toast);
 
-    toastTimerId = setTimeout(() => {
-      toast.remove();
-      toastTimerId = null;
-    }, 3500);
+    if (!options.persistent) {
+      toastTimerId = setTimeout(() => {
+        toast.remove();
+        toastTimerId = null;
+      }, 3500);
+    }
   }
 
   function setStatus(message, type) {
-    if (!status) {
+    if (!status && !toastRegion) {
       return;
     }
 
-    status.classList.remove("status-error", "status-success");
+    if (!message) {
+      if (status) {
+        status.textContent = "";
+        status.classList.remove("status-error", "status-success", "status-loading");
+      }
+      clearToast();
+      return;
+    }
+
+    if (status) {
+      status.classList.remove("status-error", "status-success", "status-loading");
+    }
 
     if (type === "error") {
-      status.textContent = "";
+      if (status) {
+        status.textContent = "";
+      }
       showToast(message, "error");
     } else if (type === "success") {
-      status.textContent = "";
+      if (status) {
+        status.textContent = "";
+      }
       showToast(message, "success");
+    } else if (type === "loading") {
+      if (status) {
+        status.textContent = message;
+        status.classList.add("status-loading");
+      }
+      showToast(message, "loading", { persistent: true });
     } else {
-      status.textContent = message || "";
+      if (status) {
+        status.textContent = message;
+      }
     }
   }
 
@@ -92,6 +130,7 @@
     if (statusInput) {
       statusInput.value = "pending";
     }
+    updateBusyUi();
   }
 
   function enterEditMode(task) {
@@ -103,7 +142,51 @@
     form.status.value = task.status;
     submitTaskButton.textContent = "Update task";
     cancelEditButton.hidden = false;
+    updateBusyUi();
     form.title.focus();
+  }
+
+  function updateBusyUi() {
+    const formBusy = state.isFormSubmitting;
+    const taskActionBusy = Boolean(state.activeTaskAction);
+    const listBusy = state.isListLoading;
+    const isBusy = formBusy || taskActionBusy || listBusy;
+
+    if (form) {
+      form.setAttribute("aria-busy", formBusy ? "true" : "false");
+    }
+    if (list) {
+      list.setAttribute("aria-busy", listBusy || taskActionBusy ? "true" : "false");
+    }
+
+    submitTaskButton.disabled = formBusy;
+    cancelEditButton.disabled = formBusy;
+
+    if (formBusy) {
+      submitTaskButton.textContent = state.editingTaskId ? "Saving..." : "Creating...";
+    } else {
+      submitTaskButton.textContent = state.editingTaskId ? "Update task" : "Create task";
+    }
+
+    const taskButtons = list.querySelectorAll(".task-actions button");
+    taskButtons.forEach((button) => {
+      if (button.dataset.defaultLabel) {
+        button.textContent = button.dataset.defaultLabel;
+      }
+      button.disabled = isBusy;
+    });
+
+    if (state.activeTaskAction) {
+      const selector = `[data-task-id="${state.activeTaskAction.taskId}"][data-action="${state.activeTaskAction.action}"]`;
+      const activeButton = list.querySelector(selector);
+      if (activeButton) {
+        if (state.activeTaskAction.action === "delete") {
+          activeButton.textContent = "Deleting...";
+        } else if (state.activeTaskAction.action === "toggle") {
+          activeButton.textContent = "Saving...";
+        }
+      }
+    }
   }
 
   function applyFilters(tasks) {
@@ -143,9 +226,9 @@
         <div class="task-side">
           <div class="task-status"></div>
           <div class="task-actions">
-            <button class="secondary" type="button" data-action="toggle"></button>
-            <button class="secondary" type="button" data-action="edit">Edit</button>
-            <button class="danger" type="button" data-action="delete">Delete</button>
+            <button class="secondary" type="button" data-action="toggle" data-task-id=""></button>
+            <button class="secondary" type="button" data-action="edit" data-task-id="">Edit</button>
+            <button class="danger" type="button" data-action="delete" data-task-id="">Delete</button>
           </div>
         </div>
       `;
@@ -159,50 +242,99 @@
       statusBadge.classList.add("status-pill", task.status === "done" ? "pill-done" : "pill-pending");
 
       const toggleButton = item.querySelector('[data-action="toggle"]');
+      toggleButton.dataset.taskId = task.taskId;
       toggleButton.textContent = task.status === "done" ? "Mark pending" : "Mark done";
+      toggleButton.dataset.defaultLabel = toggleButton.textContent;
       toggleButton.addEventListener("click", async () => {
+        if (state.activeTaskAction || state.isFormSubmitting || state.isListLoading) {
+          return;
+        }
         try {
+          state.activeTaskAction = { taskId: task.taskId, action: "toggle" };
+          updateBusyUi();
+          setStatus("Updating task...", "loading");
           await window.taskService.toggleStatus(task.taskId);
-          await loadTasks();
+          await loadTasks({ announce: false });
           setStatus("Task status updated.", "success");
         } catch (error) {
           setStatus(error.message || "Unable to update task status.", "error");
+        } finally {
+          state.activeTaskAction = null;
+          updateBusyUi();
         }
       });
 
-      item.querySelector('[data-action="edit"]').addEventListener("click", () => {
+      const editButton = item.querySelector('[data-action="edit"]');
+      editButton.dataset.taskId = task.taskId;
+      editButton.dataset.defaultLabel = "Edit";
+      editButton.addEventListener("click", () => {
+        if (state.activeTaskAction || state.isFormSubmitting || state.isListLoading) {
+          return;
+        }
         enterEditMode(task);
         setStatus("Editing task.", "success");
       });
 
-      item.querySelector('[data-action="delete"]').addEventListener("click", async () => {
+      const deleteButton = item.querySelector('[data-action="delete"]');
+      deleteButton.dataset.taskId = task.taskId;
+      deleteButton.dataset.defaultLabel = "Delete";
+      deleteButton.addEventListener("click", async () => {
+        if (state.activeTaskAction || state.isFormSubmitting || state.isListLoading) {
+          return;
+        }
         try {
+          state.activeTaskAction = { taskId: task.taskId, action: "delete" };
+          updateBusyUi();
+          setStatus("Deleting task...", "loading");
           await window.taskService.deleteTask(task.taskId);
           if (state.editingTaskId === task.taskId) {
             resetForm();
           }
-          await loadTasks();
+          await loadTasks({ announce: false });
           setStatus("Task deleted.", "success");
         } catch (error) {
           setStatus(error.message || "Unable to delete task.", "error");
+        } finally {
+          state.activeTaskAction = null;
+          updateBusyUi();
         }
       });
 
       list.append(item);
     }
+
+    updateBusyUi();
   }
 
-  async function loadTasks() {
-    state.tasks = await window.taskService.listTasks();
-    if (window.taskState) {
-      window.taskState.tasks = state.tasks.slice();
+  async function loadTasks(options = {}) {
+    const announce = options.announce !== false;
+    state.isListLoading = true;
+    updateBusyUi();
+    if (announce) {
+      setStatus("Loading tasks...", "loading");
     }
-    renderTasks();
+
+    try {
+      state.tasks = await window.taskService.listTasks();
+      if (window.taskState) {
+        window.taskState.tasks = state.tasks.slice();
+      }
+      renderTasks();
+    } finally {
+      state.isListLoading = false;
+      updateBusyUi();
+    }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (state.isFormSubmitting || state.activeTaskAction || state.isListLoading) {
+      return;
+    }
     const payload = getFormPayload();
+    state.isFormSubmitting = true;
+    updateBusyUi();
+    setStatus(state.editingTaskId ? "Updating task..." : "Creating task...", "loading");
 
     try {
       if (state.editingTaskId) {
@@ -214,9 +346,12 @@
       }
 
       resetForm();
-      await loadTasks();
+      await loadTasks({ announce: false });
     } catch (error) {
       setStatus(error.message || "Unable to save task.", "error");
+    } finally {
+      state.isFormSubmitting = false;
+      updateBusyUi();
     }
   }
 
@@ -232,6 +367,9 @@
     });
 
     clearFiltersButton.addEventListener("click", () => {
+      if (state.isListLoading || state.isFormSubmitting || state.activeTaskAction) {
+        return;
+      }
       state.filters.priority = "all";
       state.filters.dueDate = "";
       filterPriority.value = "all";
@@ -245,6 +383,9 @@
     form.addEventListener("submit", handleSubmit);
 
     cancelEditButton.addEventListener("click", () => {
+      if (state.isFormSubmitting) {
+        return;
+      }
       resetForm();
       setStatus("Edit canceled.", "success");
     });
@@ -272,7 +413,6 @@
     resetForm();
 
     try {
-      setStatus("Loading tasks...");
       await loadTasks();
       setStatus("");
     } catch (error) {

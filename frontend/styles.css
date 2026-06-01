@@ -38,6 +38,11 @@ button {
   padding: 0.75rem 1rem;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 button.secondary {
   background: #eef3ff;
   color: #20459f;
@@ -280,6 +285,12 @@ textarea {
   background: #f3f6ff;
   color: #132a66;
   font-weight: 600;
+}
+
+.toast-loading {
+  background: #e8f0ff;
+  border-color: #9db9f7;
+  color: #123f9a;
 }
 
 .toast-success {
