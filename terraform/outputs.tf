@@ -217,3 +217,8 @@ output "cloudwatch_dashboard_name" {
   description = "CloudWatch dashboard name for project observability."
   value       = aws_cloudwatch_dashboard.main.dashboard_name
 }
+
+output "monthly_budget_name" {
+  description = "AWS Budget name for monthly cost control."
+  value       = aws_budgets_budget.monthly.name
+}
