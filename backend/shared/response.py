@@ -3,11 +3,8 @@ import os
 from typing import Any
 
 
-DEFAULT_ALLOWED_ORIGIN = "https://placeholder.cloudfront.net"
-
-
 def get_cors_headers() -> dict[str, str]:
-    allowed_origin = os.environ.get("ALLOWED_ORIGIN", DEFAULT_ALLOWED_ORIGIN)
+    allowed_origin = os.environ.get("ALLOWED_ORIGIN", "")
 
     return {
         "Content-Type": "application/json",
