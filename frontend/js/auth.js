@@ -8,9 +8,14 @@
   };
   let toastTimerId = null;
   let passwordToggleDelegationBound = false;
+  let confirmRedirectTimerId = null;
 
   function getConfig() {
     return window.APP_CONFIG || {};
+  }
+
+  function normalizeEmail(email) {
+    return String(email || "").trim().toLowerCase();
   }
 
   function getAuthToastRegion() {
@@ -77,6 +82,14 @@
 
   function getConfigErrorMessage() {
     return "Cognito configuration is not ready. Update APP_CONFIG in frontend/js/config.js.";
+  }
+
+  function createAuthError(message, code) {
+    const error = new Error(message);
+    if (code) {
+      error.code = code;
+    }
+    return error;
   }
 
   function setStatus(element, message, type, options = {}) {
@@ -223,6 +236,9 @@
       const message = body.message || body.Message || "Authentication request failed.";
 
       if (errorType === "NotAuthorizedException") {
+        if (/confirm/i.test(message)) {
+          throw new Error("This account is already confirmed. Please sign in.");
+        }
         throw new Error("Incorrect email or password.");
       }
 
@@ -231,11 +247,30 @@
       }
 
       if (errorType === "UsernameExistsException") {
-        throw new Error("This email is already registered. Please sign in.");
+        throw createAuthError(
+          "This email is already registered. If you have not verified it yet, confirm your account.",
+          "UsernameExistsException"
+        );
       }
 
       if (errorType === "InvalidPasswordException") {
         throw new Error("Password does not meet Cognito policy requirements.");
+      }
+
+      if (errorType === "CodeMismatchException") {
+        throw new Error("Invalid verification code. Check the code in your email and try again.");
+      }
+
+      if (errorType === "ExpiredCodeException") {
+        throw new Error("Verification code expired. Request a new code and try again.");
+      }
+
+      if (errorType === "UserNotFoundException") {
+        throw new Error("No account was found for this email.");
+      }
+
+      if (errorType === "LimitExceededException") {
+        throw new Error("Too many attempts. Please wait a moment and try again.");
       }
 
       throw new Error(message);
@@ -246,7 +281,7 @@
 
   async function signUp(email, password) {
     const config = getConfig();
-    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedEmail = normalizeEmail(email);
 
     if (!normalizedEmail || !password) {
       throw new Error("Email and password are required.");
@@ -265,9 +300,43 @@
     });
   }
 
+  async function confirmSignUp(email, confirmationCode) {
+    const config = getConfig();
+    const normalizedEmail = normalizeEmail(email);
+    const code = String(confirmationCode || "").trim();
+
+    if (!normalizedEmail) {
+      throw new Error("Email is required.");
+    }
+
+    if (!code) {
+      throw new Error("Verification code is required.");
+    }
+
+    return callCognito("ConfirmSignUp", {
+      ClientId: config.COGNITO_CLIENT_ID,
+      Username: normalizedEmail,
+      ConfirmationCode: code,
+    });
+  }
+
+  async function resendConfirmationCode(email) {
+    const config = getConfig();
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+      throw new Error("Email is required before resending a code.");
+    }
+
+    return callCognito("ResendConfirmationCode", {
+      ClientId: config.COGNITO_CLIENT_ID,
+      Username: normalizedEmail,
+    });
+  }
+
   async function login(email, password) {
     const config = getConfig();
-    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedEmail = normalizeEmail(email);
 
     if (!normalizedEmail || !password) {
       throw new Error("Email and password are required.");
@@ -346,15 +415,126 @@
     }
   }
 
+  function setButtonPending(button, isPending, pendingText) {
+    if (!button) {
+      return;
+    }
+
+    if (isPending) {
+      button.dataset.defaultText = button.textContent;
+      button.textContent = pendingText;
+      button.disabled = true;
+      return;
+    }
+
+    button.disabled = false;
+    if (button.dataset.defaultText) {
+      button.textContent = button.dataset.defaultText;
+      delete button.dataset.defaultText;
+    }
+  }
+
+  function getConfirmPageUrl(email) {
+    const normalizedEmail = normalizeEmail(email);
+    const query = normalizedEmail ? `?email=${encodeURIComponent(normalizedEmail)}` : "";
+    return `./confirm.html${query}`;
+  }
+
+  function setSignupConfirmPrompt(email, isVisible) {
+    const prompt = document.getElementById("signupConfirmPrompt");
+    const link = document.getElementById("signupConfirmLink");
+
+    if (!prompt || !link) {
+      return;
+    }
+
+    if (!isVisible) {
+      prompt.hidden = true;
+      link.href = "./confirm.html";
+      return;
+    }
+
+    link.href = getConfirmPageUrl(email);
+    prompt.hidden = false;
+  }
+
+  function prefillConfirmEmailFromQuery() {
+    const emailInput = document.getElementById("confirmEmailInput");
+    const codeInput = document.getElementById("confirmCodeInput");
+
+    if (!emailInput) {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const email = normalizeEmail(params.get("email"));
+    if (email) {
+      emailInput.value = email;
+      emailInput.readOnly = true;
+      emailInput.setAttribute("aria-readonly", "true");
+      if (codeInput) {
+        codeInput.focus();
+      }
+      return;
+    }
+
+    emailInput.focus();
+  }
+
+  function scheduleConfirmRedirect() {
+    if (confirmRedirectTimerId) {
+      return;
+    }
+
+    confirmRedirectTimerId = setTimeout(() => {
+      window.location.href = "./login.html";
+    }, 5000);
+  }
+
+  function lockConfirmPageAfterSuccess() {
+    const emailInput = document.getElementById("confirmEmailInput");
+    const codeInput = document.getElementById("confirmCodeInput");
+    const confirmButton = document.getElementById("confirmAccountButton");
+    const resendButton = document.getElementById("resendCodeButton");
+    const confirmedLoginLink = document.getElementById("confirmedLoginLink");
+    const defaultLoginLink = document.getElementById("defaultConfirmLoginLink");
+
+    if (emailInput) {
+      emailInput.readOnly = true;
+      emailInput.setAttribute("aria-readonly", "true");
+    }
+    if (codeInput) {
+      codeInput.readOnly = true;
+      codeInput.setAttribute("aria-readonly", "true");
+    }
+    if (confirmButton) {
+      confirmButton.disabled = true;
+    }
+    if (resendButton) {
+      resendButton.disabled = true;
+    }
+    if (defaultLoginLink) {
+      defaultLoginLink.hidden = true;
+    }
+    if (confirmedLoginLink) {
+      confirmedLoginLink.hidden = false;
+    }
+
+    scheduleConfirmRedirect();
+  }
+
   async function handleSignupSubmit(event) {
     event.preventDefault();
 
     const form = event.currentTarget;
     const status = document.getElementById("signupStatus");
+    const submitButton = form.querySelector('button[type="submit"]');
     const formData = new FormData(form);
+    const email = normalizeEmail(formData.get("email"));
     const password = String(formData.get("password") || "");
     const confirmPassword = String(formData.get("confirmPassword") || "");
 
+    setSignupConfirmPrompt("", false);
     setStatus(status, "Creating account...");
 
     if (!password) {
@@ -373,20 +553,75 @@
     }
 
     try {
-      const response = await signUp(formData.get("email"), password);
+      setButtonPending(submitButton, true, "Creating...");
+      const response = await signUp(email, password);
       if (response.UserConfirmed) {
         setStatus(status, "Account created and already confirmed. You can sign in now.", "success");
       } else {
-        setStatus(status, "Account created. Complete email verification, then sign in.", "success");
+        setStatus(status, "Account created. Redirecting to confirmation page...", "success");
+        window.location.href = getConfirmPageUrl(email);
       }
     } catch (error) {
       setStatus(status, error.message || "Unable to create account.", "error");
+      if (error.code === "UsernameExistsException") {
+        setSignupConfirmPrompt(email, true);
+      }
+    } finally {
+      setButtonPending(submitButton, false, "Creating...");
+    }
+  }
+
+  async function handleConfirmSignupSubmit(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const status = document.getElementById("confirmStatus");
+    const submitButton = document.getElementById("confirmAccountButton");
+    const loginLink = document.getElementById("confirmedLoginLink");
+    const formData = new FormData(form);
+
+    setStatus(status, "Confirming account...");
+
+    try {
+      setButtonPending(submitButton, true, "Confirming...");
+      await confirmSignUp(formData.get("email"), formData.get("confirmationCode"));
+      setStatus(status, "Account confirmed. Redirecting to sign in in 5 seconds...", "success");
+      lockConfirmPageAfterSuccess();
+    } catch (error) {
+      setStatus(status, error.message || "Unable to confirm account.", "error");
+      if (/already confirmed/i.test(error.message || "") && loginLink) {
+        loginLink.hidden = false;
+      }
+    } finally {
+      if (!confirmRedirectTimerId) {
+        setButtonPending(submitButton, false, "Confirming...");
+      }
+    }
+  }
+
+  async function handleResendCodeClick() {
+    const emailInput = document.getElementById("confirmEmailInput");
+    const status = document.getElementById("confirmStatus");
+    const resendButton = document.getElementById("resendCodeButton");
+
+    setStatus(status, "Sending a new code...");
+
+    try {
+      setButtonPending(resendButton, true, "Sending...");
+      await resendConfirmationCode(emailInput ? emailInput.value : "");
+      setStatus(status, "New verification code sent. Check your email or spam folder.", "success");
+    } catch (error) {
+      setStatus(status, error.message || "Unable to resend verification code.", "error");
+    } finally {
+      setButtonPending(resendButton, false, "Sending...");
     }
   }
 
   function initAuthPages() {
     const loginForm = document.getElementById("loginForm");
     const signupForm = document.getElementById("signupForm");
+    const confirmForm = document.getElementById("confirmForm");
+    const resendCodeButton = document.getElementById("resendCodeButton");
     const loginStatus = document.getElementById("loginStatus");
     const signupStatus = document.getElementById("signupStatus");
 
@@ -404,6 +639,15 @@
       }
     }
 
+    if (confirmForm) {
+      confirmForm.addEventListener("submit", handleConfirmSignupSubmit);
+      prefillConfirmEmailFromQuery();
+    }
+
+    if (resendCodeButton) {
+      resendCodeButton.addEventListener("click", handleResendCodeClick);
+    }
+
     const page = window.location.pathname.toLowerCase();
     const isAuthPage = page.endsWith("/login.html") || page.endsWith("/signup.html");
 
@@ -416,6 +660,7 @@
 
   window.auth = {
     signUp,
+    confirmSignUp,
     login,
     logout,
     getIdToken,

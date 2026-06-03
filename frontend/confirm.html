@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Confirm account - Task Manager</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="login-shell">
+      <section class="login-panel">
+        <p class="eyebrow">Cloud Project 2</p>
+        <h1>Confirm account</h1>
+        <p class="auth-hint">Enter the verification code sent to your email.</p>
+        <form id="confirmForm" class="login-form">
+          <label>
+            Email
+            <input id="confirmEmailInput" name="email" type="email" autocomplete="username" required />
+          </label>
+          <label>
+            Verification code
+            <input
+              id="confirmCodeInput"
+              name="confirmationCode"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="Enter email code"
+              required
+            />
+          </label>
+          <div class="form-actions">
+            <button id="confirmAccountButton" type="submit">Confirm account</button>
+            <button id="resendCodeButton" class="secondary" type="button">Resend code</button>
+          </div>
+        </form>
+        <p id="confirmStatus" class="status" role="status"></p>
+        <p id="confirmedLoginLink" class="auth-switch" hidden>
+          Account confirmed. <a href="./login.html" tabindex="-1">Go to sign in</a>
+        </p>
+        <p id="defaultConfirmLoginLink" class="auth-switch">
+          Already confirmed? <a href="./login.html" tabindex="-1">Sign in</a>
+        </p>
+      </section>
+    </main>
+
+    <script src="./js/config.js"></script>
+    <script src="./js/auth.js"></script>
+  </body>
+</html>
