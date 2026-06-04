@@ -13,7 +13,7 @@ resource "aws_sns_topic_subscription" "alerts_email" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "lambda_error_alarm" {
-  alarm_name          = "${local.name_prefix}-lambda-error-alarm"
+  alarm_name          = "Lambda-Error-Alarm"
   alarm_description   = "Triggers when total Lambda errors across task functions exceed 10 in 5 minutes."
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
@@ -100,7 +100,7 @@ resource "aws_cloudwatch_metric_alarm" "lambda_error_alarm" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "api_5xx_alarm" {
-  alarm_name          = "${local.name_prefix}-api-5xx-alarm"
+  alarm_name          = "API-5xx-Alarm"
   alarm_description   = "Triggers when API Gateway 5XX errors exceed 5 in 5 minutes."
   namespace           = "AWS/ApiGateway"
   metric_name         = "5XXError"
@@ -125,7 +125,7 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_alarm" {
 }
 
 resource "aws_cloudwatch_dashboard" "main" {
-  dashboard_name = "${local.name_prefix}-dashboard"
+  dashboard_name = "TaskManager-Dashboard"
 
   dashboard_body = jsonencode({
     widgets = [
