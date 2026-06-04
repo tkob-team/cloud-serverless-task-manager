@@ -25,11 +25,12 @@ variable "environment" {
 variable "allowed_origin" {
   description = "Exact CloudFront origin allowed by CORS."
   type        = string
-  default     = "https://<cloudfront-domain>.cloudfront.net"
+  default     = "https://d3cd0xthfrm01r.cloudfront.net"
 }
 
 variable "alert_email" {
   description = "Email address for budget and alarm notifications."
   type        = string
-  default     = "student@example.com"
+  default     = "tdthoa.hry@gmail.com"
 }
+

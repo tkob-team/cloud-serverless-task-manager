@@ -1,0 +1,83 @@
+B08 Smoke Test
+API_BASE_URL=https://y4lsg5joo0.execute-api.ap-southeast-1.amazonaws.com/prod
+Started at 2026-06-03T09:55:54Z
+
+Step 1 — GET /tasks
+GET /tasks passed: HTTP 200
+HTTP/2 200 
+date: Wed, 03 Jun 2026 09:55:55 GMT
+content-type: application/json
+content-length: 1057
+x-amzn-requestid: eea44520-3bc5-415c-955e-71445390e835
+access-control-allow-origin: https://d3cd0xthfrm01r.cloudfront.net
+access-control-allow-headers: Content-Type,Authorization
+x-amz-apigw-id: eYQG0G8GyQ0Efrg=
+access-control-allow-methods: GET,POST,PUT,DELETE,OPTIONS
+x-amzn-trace-id: Root=1-6a1ffa2b-635e11d14a91b57a1ba91c3c;Parent=1eaba047229f671f;Sampled=0;Lineage=1:6a590649:0
+
+{"tasks": [{"updatedAt": "2026-06-03T09:43:31.063250+00:00", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "dueDate": "2026-06-05", "description": "Verify Cognito login, CRUD APIs, and CloudWatch evidence.", "status": "pending", "priority": "high", "title": "Prepare cloud project demo", "createdAt": "2026-06-03T09:43:31.063250+00:00", "taskId": "f8e392bc-4959-4af7-aae4-d777deca3170"}, {"title": "Smoke test task", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "taskId": "ff230d3e-8d73-482f-9e4d-cd3b2510d62d", "status": "pending", "dueDate": "2026-06-09", "priority": "high", "description": "Created by B08 smoke_test.sh", "createdAt": "2026-06-03T09:54:24.492755+00:00"}, {"description": "Collect CO-4, NE-5, MON-5, and MON-6 screenshots.", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "createdAt": "2026-06-03T09:43:31.063360+00:00", "title": "Capture backend evidence", "dueDate": "2026-06-06", "status": "pending", "taskId": "af4dcf7c-6a2d-4cf6-a2bc-cca64838a95f", "updatedAt": "2026-06-03T09:43:31.063360+00:00", "priority": "medium"}]}
+
+Step 2 — POST /tasks
+POST /tasks passed: HTTP 201
+HTTP/2 201 
+date: Wed, 03 Jun 2026 09:55:55 GMT
+content-type: application/json
+content-length: 300
+x-amzn-requestid: c0d2b7fd-e08b-4ae8-a6e8-00dba5c897d7
+access-control-allow-origin: https://d3cd0xthfrm01r.cloudfront.net
+access-control-allow-headers: Content-Type,Authorization
+x-amz-apigw-id: eYQG2H6tyQ0ENLA=
+access-control-allow-methods: GET,POST,PUT,DELETE,OPTIONS
+x-amzn-trace-id: Root=1-6a1ffa2b-7b08b9500b4e927e7ed5af5f;Parent=67323da42587adc3;Sampled=0;Lineage=1:65f211b4:0
+
+{"task": {"taskId": "96e25b62-ae63-4a4d-bde6-6b6c8bda18e6", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "createdAt": "2026-06-03T09:55:55.469987+00:00", "title": "Smoke test task", "priority": "high", "dueDate": "2026-06-09", "status": "pending", "description": "Created by B08 smoke_test.sh"}}
+
+Created taskId=96e25b62-ae63-4a4d-bde6-6b6c8bda18e6
+Step 3 — PUT /tasks/96e25b62-ae63-4a4d-bde6-6b6c8bda18e6
+PUT /tasks/{id} passed: HTTP 200
+HTTP/2 200 
+date: Wed, 03 Jun 2026 09:55:55 GMT
+content-type: application/json
+content-length: 356
+x-amzn-requestid: 17368e04-bc52-421c-b60e-36ad5f73580d
+access-control-allow-origin: https://d3cd0xthfrm01r.cloudfront.net
+access-control-allow-headers: Content-Type,Authorization
+x-amz-apigw-id: eYQG5EfeyQ0EQYA=
+access-control-allow-methods: GET,POST,PUT,DELETE,OPTIONS
+x-amzn-trace-id: Root=1-6a1ffa2b-1a40f7da3167ce6a61aef103;Parent=1d5030f8855c13ba;Sampled=0;Lineage=1:8e022192:0
+
+{"task": {"status": "done", "updatedAt": "2026-06-03T09:55:55.803825+00:00", "dueDate": "2026-06-10", "priority": "medium", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "description": "Updated by B08 smoke_test.sh", "taskId": "96e25b62-ae63-4a4d-bde6-6b6c8bda18e6", "createdAt": "2026-06-03T09:55:55.469987+00:00", "title": "Smoke test task updated"}}
+
+Step 4 — DELETE /tasks/96e25b62-ae63-4a4d-bde6-6b6c8bda18e6
+DELETE /tasks/{id} passed: HTTP 200
+HTTP/2 200 
+date: Wed, 03 Jun 2026 09:55:56 GMT
+content-type: application/json
+content-length: 57
+x-amzn-requestid: 853577ee-ac15-4371-9ab5-e48e140f2f46
+access-control-allow-origin: https://d3cd0xthfrm01r.cloudfront.net
+access-control-allow-headers: Content-Type,Authorization
+x-amz-apigw-id: eYQG7GcWyQ0EH_w=
+access-control-allow-methods: GET,POST,PUT,DELETE,OPTIONS
+x-amzn-trace-id: Root=1-6a1ffa2b-76ff090f67b584b47338f03f;Parent=53b471e0b5ca25be;Sampled=0;Lineage=1:0c84f6e6:0
+
+{"deletedTaskId": "96e25b62-ae63-4a4d-bde6-6b6c8bda18e6"}
+
+Step 5 — GET /tasks after delete
+Final GET /tasks passed: HTTP 200
+HTTP/2 200 
+date: Wed, 03 Jun 2026 09:55:56 GMT
+content-type: application/json
+content-length: 1057
+x-amzn-requestid: 633b1b9a-84d1-4237-bd97-ab7bb4eb493c
+access-control-allow-origin: https://d3cd0xthfrm01r.cloudfront.net
+access-control-allow-headers: Content-Type,Authorization
+x-amz-apigw-id: eYQG9FJ-SQ0ELqA=
+access-control-allow-methods: GET,POST,PUT,DELETE,OPTIONS
+x-amzn-trace-id: Root=1-6a1ffa2c-580da9572991850a73b94923;Parent=31ff7e6913ae3ab4;Sampled=0;Lineage=1:6a590649:0
+
+{"tasks": [{"dueDate": "2026-06-05", "taskId": "f8e392bc-4959-4af7-aae4-d777deca3170", "updatedAt": "2026-06-03T09:43:31.063250+00:00", "description": "Verify Cognito login, CRUD APIs, and CloudWatch evidence.", "priority": "high", "title": "Prepare cloud project demo", "status": "pending", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "createdAt": "2026-06-03T09:43:31.063250+00:00"}, {"title": "Smoke test task", "priority": "high", "taskId": "ff230d3e-8d73-482f-9e4d-cd3b2510d62d", "dueDate": "2026-06-09", "status": "pending", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "description": "Created by B08 smoke_test.sh", "createdAt": "2026-06-03T09:54:24.492755+00:00"}, {"updatedAt": "2026-06-03T09:43:31.063360+00:00", "dueDate": "2026-06-06", "priority": "medium", "description": "Collect CO-4, NE-5, MON-5, and MON-6 screenshots.", "taskId": "af4dcf7c-6a2d-4cf6-a2bc-cca64838a95f", "status": "pending", "userId": "792a85ac-c031-70d3-cf4d-1bfd973149d9", "createdAt": "2026-06-03T09:43:31.063360+00:00", "title": "Capture backend evidence"}]}
+
+
+Smoke test completed successfully
+Log saved to logs/b08-smoke-test.log
