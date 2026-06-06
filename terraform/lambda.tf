@@ -3,7 +3,10 @@ locals {
   lambda_handler     = "handler.lambda_handler"
   lambda_memory_size = 128
   lambda_timeout     = 10
-  # lambda_reserved_concurrency = 2
+  # lambda_reserved_concurrency = 3
+  # NOTE: Account ConcurrentExecutions limit = 10 (student account).
+  # AWS requires minimum 10 unreserved → cannot set reserved concurrency.
+  # In a production account (default 1000), recommended value = 10/function.
 
   lambda_environment = {
     TABLE_NAME     = aws_dynamodb_table.tasks.name
